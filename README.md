@@ -126,6 +126,8 @@ surrounding text with the hit marked as `[[...]]`).
 
 A file with no matches is reported as `No matching terms found`. This is not an error.
 
+Every field, value and location format is described in `OUTPUT_SCHEMA.md`.
+
 ---
 
 ## 3. Change the search terms (no code changes)
@@ -237,6 +239,7 @@ tests/               sample generator + acceptance tests A-H
   oce_samples/       put OCE's real test documents here
 TEST_RECORD.md       latest acceptance test results (previous run kept below it)
 ACCEPTANCE_CHECKLIST.md  step-by-step acceptance procedure for OCE (tests A-H)
+OUTPUT_SCHEMA.md     output fields and formats (results.json / matches.csv / results.xlsx)
 requirements.txt     dependencies
 run_search.bat       Windows drag-and-drop launcher
 install.bat          Windows: install Python packages + run the check
