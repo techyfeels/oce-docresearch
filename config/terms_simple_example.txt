@@ -1,0 +1,9 @@
+# Simple term list - one term per line.
+# Optional aliases: Term = alias1 | alias2
+# Lines starting with # are ignored.
+
+Gypsum Board = GYP BD | GWB | Drywall
+Type X
+Metal Stud = Steel Stud | MTL STUD
+Shaft Wall = Shaftwall | Shaft Liner
+Level 5

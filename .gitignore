@@ -1,0 +1,19 @@
+# Python / OS
+__pycache__/
+*.pyc
+.venv/
+venv/
+.DS_Store
+~$*
+
+# Run output
+results/
+
+# OCE's own material: client documents and term lists are never committed
+tests/oce_samples/
+tests/oce_expected.csv
+config/terms_oce.yaml
+
+# Internal notes (not published)
+STATUS.md
+CLAUDE.md

@@ -1,0 +1,110 @@
+# OCE Document Search - search-term file (drywall starter list)
+#
+# Edit this file to change what is searched. No code changes needed.
+#   term:      the name shown in results
+#   aliases:   other spellings / abbreviations that count as the same term
+#   regex:     optional advanced patterns (Python regular expressions)
+#   category:  optional label for grouping
+#
+# Matching is case-insensitive and whole-word by default. With
+# flexible_separators on, "GYP BD" also matches "GYP. BD.", "GYP-BD", "GYPBD".
+# Replace / extend this list with the terms OCE supplies.
+
+settings:
+  case_sensitive: false
+  whole_word: true
+  flexible_separators: true
+  allow_plurals: true     # "Metal Stud" also matches "Metal Studs"
+  context_chars: 100
+  ocr_mode: auto          # auto = OCR only pages without usable text (or mostly images)
+  ocr_dpi: 300
+  ocr_rotations: [0]      # use [0, 90] to also read vertical text on plans (slower)
+  ocr_min_confidence: 30
+  # tesseract_cmd: 'C:\Program Files\Tesseract-OCR\tesseract.exe'
+  # libreoffice_cmd: 'C:\Program Files\LibreOffice\program\soffice.exe'
+
+terms:
+  - term: Gypsum Board
+    category: board
+    aliases: [GYP BD, GYP BRD, GWB, Gypsum Wallboard, Gyp Board, Drywall, Sheetrock]
+
+  - term: Type X
+    category: board
+    aliases: [Type "X", Type-X, Fire Code Board]
+
+  - term: Type C
+    category: board
+    aliases: [Type "C"]
+
+  - term: 5/8 in board
+    category: board
+    aliases: ['5/8"', '5/8”', 5/8 in, 5/8 inch]
+
+  - term: Shaft Wall
+    category: assembly
+    aliases: [Shaftwall, Shaft Liner, Shaftliner, Cavity Shaft Wall]
+
+  - term: Moisture Resistant Board
+    category: board
+    aliases: [MR Board, MR GWB, Moisture-Resistant Gypsum, Mold Resistant, Glass-Mat]
+
+  - term: Abuse Resistant
+    category: board
+    aliases: [Impact Resistant, AR Board, High Impact]
+
+  - term: Cement Board
+    category: board
+    aliases: [Cementitious Backer, Tile Backer, Durock]
+
+  - term: Metal Stud
+    category: framing
+    aliases: [Steel Stud, Metal Studs, Steel Studs, MTL STUD, MTL STUDS, STL STUD]
+
+  - term: Furring Channel
+    category: framing
+    aliases: [Hat Channel, Furring, Z-Furring]
+
+  - term: Resilient Channel
+    category: framing
+    aliases: [RC Channel, RC-1]
+
+  - term: Deflection Track
+    category: framing
+    aliases: [Slip Track, Deflection Head, Slotted Track]
+
+  - term: Control Joint
+    category: finish
+    aliases: [Expansion Joint]
+
+  - term: Level 5 Finish
+    category: finish
+    aliases: [Level 5, Level V]
+
+  - term: Level 4 Finish
+    category: finish
+    aliases: [Level 4, Level IV]
+
+  - term: Sound Attenuation
+    category: acoustic
+    aliases: [Acoustical Insulation, Sound Batt, Sound Attenuation Blanket, SAB, Acoustical Sealant]
+
+  - term: Fire Rated Partition
+    category: rating
+    aliases: [Fire-Rated, Fire Rated, 1-HR, 2-HR, 1 HR Rated, 2 HR Rated, One Hour, Two Hour]
+
+  - term: UL Design
+    category: rating
+    regex:
+      - 'UL\s*(?:DESIGN|DES\.?|NO\.?|#)?\s*[UVWL]\s*\d{3}\b'
+
+  - term: Partition Type
+    category: schedule
+    aliases: [Wall Type, Partition Schedule, Wall Types]
+
+  - term: Spec 09 21 16 Gypsum Board Assemblies
+    category: spec
+    aliases: [09 21 16, '092116']
+
+  - term: Spec 09 22 16 Non-Structural Metal Framing
+    category: spec
+    aliases: [09 22 16, '092216']

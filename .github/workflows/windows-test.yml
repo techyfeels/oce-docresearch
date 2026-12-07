@@ -1,0 +1,85 @@
+# Fresh Windows machine, set up the way the README tells OCE to, then run the
+# installation check, acceptance tests A-H and the drag-and-drop launcher.
+#   full:    Python + Tesseract + LibreOffice  (recommended setup)
+#   minimal: Python + Tesseract only           (.doc via the built-in reader)
+name: Windows install + acceptance tests
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    name: Windows (${{ matrix.setup }}, Python ${{ matrix.python }})
+    runs-on: windows-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - setup: full
+            python: "3.12"
+          - setup: minimal
+            python: "3.9"      # oldest version the README allows
+    defaults:
+      run:
+        shell: cmd
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Install Tesseract OCR (default folder C:\Program Files\Tesseract-OCR)
+        run: choco install tesseract -y --no-progress
+
+      - name: Install LibreOffice (full setup only)
+        if: matrix.setup == 'full'
+        run: choco install libreoffice-fresh -y --no-progress
+
+      - name: Line endings of .bat files are CRLF
+        shell: pwsh
+        run: |
+          foreach ($f in Get-ChildItem *.bat) {
+            $b = [IO.File]::ReadAllBytes($f.FullName)
+            $lf = 0; $crlf = 0
+            for ($i = 0; $i -lt $b.Length; $i++) { if ($b[$i] -eq 10) { $lf++; if ($i -gt 0 -and $b[$i-1] -eq 13) { $crlf++ } } }
+            "$($f.Name): $crlf/$lf CRLF"
+            if ($lf -ne $crlf) { throw "$($f.Name) has LF-only line endings" }
+          }
+
+      - name: install.bat (as a user would double-click it)
+        run: echo.| install.bat
+
+      - name: Installation check must say READY
+        run: python -m docsearch --check
+
+      - name: check_install.bat
+        run: echo.| check_install.bat
+
+      - name: Create sample documents
+        run: python tests\make_samples.py
+
+      - name: Acceptance tests A-H
+        run: python tests\run_acceptance.py
+
+      - name: run_search.bat on the sample folder (drag-and-drop equivalent)
+        run: |
+          echo.| run_search.bat "%CD%\tests\samples"
+          if not exist "results\samples\results.xlsx" (echo results.xlsx was not written & exit /b 1)
+          if not exist "results\samples\matches.csv" (echo matches.csv was not written & exit /b 1)
+          echo OK: results\samples\results.xlsx written
+
+      - name: Show test record
+        if: always()
+        run: type TEST_RECORD.md
+
+      - name: Upload test record and results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-${{ matrix.setup }}-py${{ matrix.python }}
+          path: |
+            TEST_RECORD.md
+            results/
