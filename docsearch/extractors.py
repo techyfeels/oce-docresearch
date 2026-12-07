@@ -2,8 +2,8 @@
 
 Every extractor yields TextUnit objects so the search step is identical for
 all formats. The user never converts files by hand: legacy .doc files are
-converted internally (LibreOffice; else antiword; else the built-in
-pure-Python reader in doc_reader.py, which needs nothing installed).
+converted internally (LibreOffice; else the built-in pure-Python reader in
+doc_reader.py, which needs nothing installed; antiword only as a last resort).
 """
 from __future__ import annotations
 
@@ -289,7 +289,7 @@ def _docx_units(path: str, display_name: str, method: str) -> Iterator[TextUnit]
 
 
 def _convert_doc(path: str, settings: dict, tmpdir: str) -> tuple:
-    """Convert legacy .doc -> .docx (LibreOffice) or plain text (antiword)."""
+    """Convert legacy .doc -> .docx with LibreOffice; else hand over to the built-in reader."""
     soffice = find_soffice(settings)
     if soffice:
         cmd = [soffice, "--headless", "--norestore",
@@ -302,12 +302,23 @@ def _convert_doc(path: str, settings: dict, tmpdir: str) -> tuple:
         out = os.path.join(tmpdir, os.path.splitext(os.path.basename(path))[0] + ".docx")
         if os.path.isfile(out):
             return "docx", out
-    antiword = shutil.which("antiword")
-    if antiword:
-        r = subprocess.run([antiword, path], capture_output=True, timeout=60)
-        if r.returncode == 0:
-            return "text", r.stdout.decode("utf-8", errors="replace")
     return "builtin", None
+
+
+def _antiword_text(path: str) -> str | None:
+    """Last resort for .doc files the built-in reader cannot parse (e.g. Word 6/95).
+
+    Not used first: antiword wraps long table cells over several lines, which
+    splits phrases (seen on Windows, where Git for Windows ships antiword).
+    """
+    antiword = shutil.which("antiword")
+    if not antiword:
+        return None
+    try:
+        r = subprocess.run([antiword, "-w", "0", path], capture_output=True, timeout=60)
+    except Exception:
+        return None
+    return r.stdout.decode("utf-8", errors="replace") if r.returncode == 0 else None
 
 
 def extract_word(path: str, settings: dict, result: FileResult) -> Iterator[TextUnit]:
@@ -322,20 +333,23 @@ def extract_word(path: str, settings: dict, result: FileResult) -> Iterator[Text
         kind, out = _convert_doc(path, settings, tmp)
         if kind == "docx":
             yield from list(_docx_units(out, name, "converted"))
-        elif kind == "builtin":
-            yield from _builtin_doc_units(path, name, result)
         else:
-            for i, line in enumerate(out.splitlines(), 1):
-                if line.strip():
-                    yield TextUnit(name, "word", f"line {i}", line.strip(), row=i, method="converted")
+            yield from _builtin_doc_units(path, name, result)
 
 
 def _builtin_doc_units(path: str, name: str, result: FileResult) -> Iterator[TextUnit]:
-    """Read .doc without LibreOffice/antiword (plain text, tables as 'a | b | c')."""
+    """Read .doc without LibreOffice (plain text, tables as 'a | b | c')."""
     try:
         main, other = read_doc_paragraphs(path)
     except DocReadError as e:
-        raise ExtractionError(f"Legacy .doc could not be read: {e}. Installing LibreOffice may help.")
+        text = _antiword_text(path)
+        if text is None:
+            raise ExtractionError(f"Legacy .doc could not be read: {e}. Installing LibreOffice may help.")
+        result.warnings.append("legacy .doc read with antiword (LibreOffice not found): text only")
+        for i, line in enumerate(text.splitlines(), 1):
+            if line.strip():
+                yield TextUnit(name, "word", f"line {i}", line.strip(), row=i, method="converted")
+        return
     result.warnings.append("legacy .doc read with the built-in reader (LibreOffice not found): "
                            "text only, table cells shown as 'a | b | c'")
     # Paragraphs are numbered like the .docx reader: empty paragraphs are not counted.

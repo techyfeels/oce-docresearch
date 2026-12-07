@@ -133,7 +133,6 @@ def main():
         reader = ""
         if fname.endswith(".doc"):
             reader = ("; read via LibreOffice" if find_soffice({}) else
-                      "; read via antiword" if shutil.which("antiword") else
                       "; read via built-in reader (LibreOffice not installed)")
         record(label, f"Word addendum ({fname})", ok,
                f"no manual conversion{reader}; {len(m)} matches; terms {sorted(terms)}"
