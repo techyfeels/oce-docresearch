@@ -219,10 +219,10 @@ def main():
     schedule_xlsx(os.path.join(OUT, "D_partition_schedule.xlsx"))
     libreoffice_convert(os.path.join(OUT, "C_addendum_01.docx"), "doc", OUT)
     libreoffice_convert(os.path.join(OUT, "D_partition_schedule.xlsx"), "xls", OUT)
-    with open(os.path.join(OUT, "C_rfi_response.txt"), "w") as fh:
+    with open(os.path.join(OUT, "C_rfi_response.txt"), "w", encoding="utf-8") as fh:
         fh.write("RFI 007 RESPONSE\n\nConfirm deflection track at head of all rated partitions.\n"
                  "Metal stud gauge per structural.\n")
-    with open(os.path.join(OUT, "D_wall_types.csv"), "w") as fh:
+    with open(os.path.join(OUT, "D_wall_types.csv"), "w", encoding="utf-8", newline="") as fh:
         fh.write("Type,Description,Rating\nP1,5/8 in Type X gypsum board,1 HR\nP6,Shaft wall,2 HR\n")
     no_match_files(OUT)
 

@@ -23,7 +23,7 @@ other OCE modules, a user interface, and estimating decisions.
 
 ### Windows (intended environment)
 
-1. **Python 3.9 or newer**: install from https://www.python.org/downloads/ and tick
+1. **Python 3.10 or newer**: install from https://www.python.org/downloads/ and tick
    **"Add python.exe to PATH"** during setup.
 2. **Tesseract OCR** (needed for scanned PDFs): install the 64-bit Windows build from
    https://github.com/UB-Mannheim/tesseract/wiki and keep the default folder

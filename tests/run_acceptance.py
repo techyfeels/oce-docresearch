@@ -199,11 +199,13 @@ def main():
     out1, out2 = os.path.join(tmp, "run1"), os.path.join(tmp, "run2")
     inputs, h_note = [S], "full sample set"
     cmd = [sys.executable, "-m", "docsearch", "-q", "-t", TERMS, "-p", "Repeat"] + inputs
-    r1 = subprocess.run(cmd + ["-o", out1], cwd=ROOT, capture_output=True, text=True)
-    r2 = subprocess.run(cmd + ["-o", out2], cwd=ROOT, capture_output=True, text=True)
+    r1 = subprocess.run(cmd + ["-o", out1], cwd=ROOT, capture_output=True, text=True,
+                        encoding="utf-8", errors="replace")
+    r2 = subprocess.run(cmd + ["-o", out2], cwd=ROOT, capture_output=True, text=True,
+                        encoding="utf-8", errors="replace")
 
     def key(path):
-        d = json.load(open(os.path.join(path, "results.json")))
+        d = json.load(open(os.path.join(path, "results.json"), encoding="utf-8"))
         return sorted((m["term"], m["source_file"], m["location"], m["matched_text"]) for m in d["matches"])
     same = r1.returncode == 0 and r2.returncode == 0 and key(out1) == key(out2)
     outputs = all(os.path.exists(os.path.join(out1, f)) for f in ("results.xlsx", "matches.csv", "results.json"))

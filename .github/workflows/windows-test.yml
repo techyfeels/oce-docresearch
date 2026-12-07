@@ -18,9 +18,9 @@ jobs:
       matrix:
         include:
           - setup: full
-            python: "3.12"
+            python: "3.13"
           - setup: minimal
-            python: "3.9"      # oldest version the README allows
+            python: "3.10"     # oldest version the README allows
     defaults:
       run:
         shell: cmd

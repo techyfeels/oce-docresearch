@@ -47,12 +47,12 @@ def run_check() -> int:
     # Python
     v = sys.version_info
     bits = "64-bit" if sys.maxsize > 2**32 else "32-bit"
-    if v >= (3, 9):
+    if v >= (3, 10):
         _line("OK", f"Python {v.major}.{v.minor}.{v.micro} ({bits})")
     else:
         problems += 1
         _line("MISSING", f"Python {v.major}.{v.minor} is too old",
-              "install Python 3.9 or newer from https://www.python.org/downloads/")
+              "install Python 3.10 or newer from https://www.python.org/downloads/")
 
     # Python packages
     missing = []

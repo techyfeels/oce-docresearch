@@ -15,7 +15,7 @@ set "PY="
 python --version >nul 2>&1 && set "PY=python"
 if not defined PY (py -3 --version >nul 2>&1 && set "PY=py -3")
 if not defined PY (
-  echo Python was not found. Install Python 3.9+ from https://www.python.org/downloads/
+  echo Python was not found. Install Python 3.10+ from https://www.python.org/downloads/
   echo and tick "Add python.exe to PATH" during setup. See README.md, section 1.
   pause
   exit /b 1
