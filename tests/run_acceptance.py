@@ -5,11 +5,15 @@ Usage:
     python tests/run_acceptance.py        # run tests, write TEST_RECORD.md
 
 Real OCE documents (optional, run automatically when present):
-    tests/oce_samples/          OCE's test documents (any supported type)
-    config/terms_oce.yaml       OCE's search-term list (else terms_drywall.yaml)
-    tests/oce_expected.csv      optional: file,term,location rows that must be found
-                                (location may be blank, "page 3", or "Sheet1!B7")
-Results for the real documents are written to results/oce_samples/.
+    tests/oce_samples/              OCE's test documents (any supported type)
+    config/terms_oce<NAME>.yaml|txt one run per OCE term list (else terms_drywall.yaml),
+                                    e.g. terms_oce.yaml, terms_oce_drywall.txt
+    tests/oce_expected<NAME>.csv    optional, checked against the run with the same NAME.
+                                    Columns: file,term,location[,method][,note]
+                                    location: blank, "page 3", "paragraph 8", "Sheet1!B7"
+                                    or a sheet name ("Combined"); method: blank, text or ocr.
+                                    term "(none)": the file must have no matches.
+Results for the real documents are written to results/oce_samples<NAME>/.
 
 A test is SKIP (not FAIL) only when a sample could not be created because an
 optional program is missing (LibreOffice makes the legacy .doc/.xls samples).
@@ -40,8 +44,6 @@ from docsearch.runner import run_search  # noqa: E402
 S = os.path.join(ROOT, "tests", "samples")
 TERMS = os.path.join(ROOT, "config", "terms_drywall.yaml")
 OCE_DIR = os.path.join(ROOT, "tests", "oce_samples")
-OCE_TERMS = os.path.join(ROOT, "config", "terms_oce.yaml")
-OCE_EXPECTED = os.path.join(ROOT, "tests", "oce_expected.csv")
 results = []
 oce_section = []
 
@@ -219,6 +221,45 @@ def main():
     return 0 if all(r[2] is not False for r in results) else 1
 
 
+def oce_runs():
+    """[(name, term_file, expected_csv_or_None)] for every config/terms_oce*.yaml|yml|txt."""
+    cfg = os.path.join(ROOT, "config")
+    runs = []
+    for n in sorted(os.listdir(cfg)):
+        base, ext = os.path.splitext(n)
+        if base.startswith("terms_oce") and ext.lower() in (".yaml", ".yml", ".txt"):
+            name = base[len("terms_oce"):]
+            exp = os.path.join(ROOT, "tests", f"oce_expected{name}.csv")
+            runs.append((name, os.path.join(cfg, n), exp if os.path.exists(exp) else None))
+    return runs or [("", TERMS, None)]
+
+
+def location_ok(m, loc):
+    return (not loc or m.location == loc or m.location.startswith(loc + " ")
+            or m.location.startswith(loc + "!"))
+
+
+def check_expected(rr, path, label):
+    rows = list(csv.DictReader(open(path, encoding="utf-8-sig")))
+    miss = []
+    for r in rows:
+        f, t = r.get("file", "").strip(), r.get("term", "").strip()
+        loc, method = r.get("location", "").strip(), r.get("method", "").strip().lower()
+        if t.lower() == "(none)":
+            fr = [x for x in rr.files if x.source_file.endswith(f)]
+            if not fr or fr[0].status == "error" or fr[0].match_count:
+                miss.append(f"{f}: expected no matches, got "
+                            + (f"{fr[0].match_count}" if fr else "file not found"))
+            continue
+        hit = [m for m in rr.matches if m.source_file.endswith(f) and m.term.lower() == t.lower()
+               and location_ok(m, loc) and (not method or m.method == method)]
+        if not hit:
+            miss.append(f"{f} / {t}" + (f" / {loc}" if loc else "") + (f" / {method}" if method else ""))
+    record("OCE", f"Expected results in {os.path.relpath(path, ROOT)} ({label})", not miss,
+           f"{len(rows) - len(miss)}/{len(rows)} expected rows confirmed"
+           + (f"; missing: {'; '.join(miss)}" if miss else ""))
+
+
 def run_oce_samples():
     """Run OCE's real test documents when tests/oce_samples/ has files."""
     global oce_section
@@ -227,39 +268,30 @@ def run_oce_samples():
         print("\n(no files in tests/oce_samples/ - real-document run skipped)")
         oce_section.append("Not run yet: `tests/oce_samples/` is empty or missing.")
         return
-    terms = OCE_TERMS if os.path.exists(OCE_TERMS) else TERMS
-    print(f"\n--- OCE real documents ({os.path.relpath(terms, ROOT)}) ---")
-    rr = run_search([OCE_DIR], load_config(terms), project="OCE samples",
-                    progress=lambda msg: print(msg, flush=True))
-    out = os.path.join(ROOT, "results", "oce_samples")
-    write_all(rr, out, ("xlsx", "csv", "json"))
-    oce_section.append(f"- Term file: `{os.path.relpath(terms, ROOT)}` ({len(rr.terms)} terms)")
-    oce_section.append(f"- Files: {len(rr.files)}, matches: {len(rr.matches)}. "
-                       f"Full results: `results/oce_samples/results.xlsx`")
-    oce_section += ["", "| File | Status | Matches | OCR pages | Message |", "|---|---|---|---|---|"]
-    for f in rr.files:
-        oce_section.append(f"| {f.source_file} | {f.status} | {f.match_count} | {f.pages_ocr} | "
-                           f"{f.message.replace('|', '/')} |")
-    found_terms = {m.term for m in rr.matches}
-    missing_terms = [t for t in (getattr(x, "name", x) for x in rr.terms) if t not in found_terms]
-    if missing_terms:
-        oce_section += ["", f"Terms not found in any OCE document: {', '.join(map(str, missing_terms))}"]
-    if os.path.exists(OCE_EXPECTED):
-        rows = list(csv.DictReader(open(OCE_EXPECTED, encoding="utf-8-sig")))
-        miss = []
-        for r in rows:
-            f, t, loc = r.get("file", "").strip(), r.get("term", "").strip(), r.get("location", "").strip()
-            hit = [m for m in rr.matches if m.source_file.endswith(f) and m.term.lower() == t.lower()
-                   and (not loc or m.location == loc or m.location.startswith(loc + " "))]
-            if not hit:
-                miss.append(f"{f} / {t}" + (f" / {loc}" if loc else ""))
-        record("OCE", f"Expected matches in tests/oce_expected.csv", not miss,
-               f"{len(rows) - len(miss)}/{len(rows)} expected file+term(+location) found"
-               + (f"; missing: {'; '.join(miss)}" if miss else ""))
-    errors = [f for f in rr.files if f.status == "error"]
-    if errors:
-        record("OCE", "Real documents read without errors", False,
-               "; ".join(f"{f.source_file}: {f.message}" for f in errors))
+    for name, terms, expected in oce_runs():
+        label = os.path.basename(terms)
+        print(f"\n--- OCE real documents ({label}) ---")
+        rr = run_search([OCE_DIR], load_config(terms), project=f"OCE samples - {label}",
+                        progress=lambda msg: print(msg, flush=True))
+        out = os.path.join(ROOT, "results", f"oce_samples{name}")
+        write_all(rr, out, ("xlsx", "csv", "json"))
+        oce_section += [f"### Term file `{os.path.relpath(terms, ROOT)}` ({len(rr.terms)} terms)", "",
+                        f"- Files: {len(rr.files)}, matches: {len(rr.matches)}, time: {rr.seconds}s. "
+                        f"Full results: `{os.path.relpath(out, ROOT)}/results.xlsx`",
+                        "", "| File | Status | Matches | OCR pages | Message |", "|---|---|---|---|---|"]
+        for f in rr.files:
+            oce_section.append(f"| {f.source_file} | {f.status} | {f.match_count} | {f.pages_ocr} | "
+                               f"{f.message.replace('|', '/')} |")
+        found_terms = {m.term for m in rr.matches}
+        missing_terms = [t for t in rr.terms if t not in found_terms]
+        if missing_terms:
+            oce_section += ["", f"Terms not found in any OCE document: {', '.join(map(str, missing_terms))}"]
+        oce_section.append("")
+        if expected:
+            check_expected(rr, expected, label)
+        errors = [f for f in rr.files if f.status == "error"]
+        record("OCE", f"Real documents read without errors ({label})", not errors,
+               "; ".join(f"{f.source_file}: {f.message}" for f in errors) or f"{len(rr.files)} files read")
 
 
 def write_record(seconds):

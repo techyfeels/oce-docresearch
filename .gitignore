@@ -11,8 +11,8 @@ results/
 
 # OCE's own material: client documents and term lists are never committed
 tests/oce_samples/
-tests/oce_expected.csv
-config/terms_oce.yaml
+tests/oce_expected*.csv
+config/terms_oce*
 
 # Internal notes (not published)
 STATUS.md
