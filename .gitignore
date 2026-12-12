@@ -18,3 +18,6 @@ config/terms_oce.yaml
 STATUS.md
 CLAUDE.md
 COMMUNICATION_LOG.md
+
+# OCE client test package (never commit)
+Package for Phil*/
